@@ -1,0 +1,1336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0e0608">
+  <meta name="description" content="A stroll with Greg: a gross little flappy game. Unofficial Hairy Popsicles fan art.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Greg">
+  <meta property="og:title" content="A stroll with Greg">
+  <meta property="og:description" content="Fly Greg between bursting pimples. Unofficial Hairy Popsicles fan art.">
+  <meta property="og:image" content="character-reference.png">
+  <link rel="icon" href="character-reference.png">
+  <link rel="apple-touch-icon" href="character-reference.png">
+  <title>A stroll with Greg</title>
+  <style>
+    @font-face { font-family: "Rubik Wet Paint"; src: url("rubik-wet-paint.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "Patrick Hand"; src: url("patrick-hand.woff2") format("woff2"); font-display: swap; }
+    :root {
+      --ink: #0e0608;
+      --text: #f0d9c8;
+      --flesh: #e9b9a0;
+      --flesh-dim: #c98f7d;
+      --blood: #8e2b2f;
+      --gold: #e8b04a;
+      --edge: rgba(138,74,92,.5);
+      --wet: "Rubik Wet Paint", "Patrick Hand", cursive;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    html { background: var(--ink); overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+      color: var(--text);
+      background: radial-gradient(ellipse at 50% 0, #3a1219, var(--ink) 72%);
+      font-family: "Patrick Hand", system-ui, sans-serif;
+    }
+    main {
+      --stage-w: min(420px, calc(100vw - 24px), calc(72.4vh - 112px));
+      width: var(--stage-w);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 2px 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      display: grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      color: var(--gold);
+      background: var(--blood);
+      font-size: 23px;
+      box-shadow: inset 0 -3px 0 #5e1a1f;
+    }
+    h1 { margin: 0; color: var(--flesh); font: 400 25px/1.15 var(--wet); text-shadow: 0 3px 0 #5b2a3a; }
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--flesh-dim);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .scores { display: flex; gap: 6px; margin-left: auto; }
+    .score {
+      min-width: 62px;
+      padding: 6px 12px;
+      text-align: center;
+      border: 1px solid var(--edge);
+      border-radius: 13px;
+      background: rgba(24,10,14,.78);
+      color: var(--gold);
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1;
+    }
+    .score span {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--flesh-dim);
+      font-size: 10px;
+      letter-spacing: .12em;
+    }
+    .stage {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 21 / 29;
+      touch-action: none;
+      border: 3px solid #5b2a3a;
+      border-radius: 24px;
+      background: var(--ink);
+      box-shadow: 0 18px 40px rgba(0,0,0,.55), 0 0 45px rgba(160,64,38,.18);
+    }
+    .stage::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(180deg, rgba(255,255,255,.025) 0 1px, transparent 1px 3px);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+      touch-action: none;
+    }
+    canvas:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(14,6,8,.35);
+      pointer-events: none;
+    }
+    .overlay[hidden] { display: none; }
+    .card {
+      width: min(100%, 290px);
+      padding: 25px 20px 22px;
+      border: 1px solid var(--edge);
+      border-radius: 22px;
+      text-align: center;
+      background: rgba(24,10,14,.96);
+      box-shadow: 0 14px 35px rgba(0,0,0,.5);
+      pointer-events: auto;
+    }
+    .sparkle { color: var(--gold); font-size: 26px; line-height: 1; }
+    h2 { margin: 8px 0 12px; color: var(--flesh); font: 400 clamp(21px, 5vw, 27px)/1.2 var(--wet); text-shadow: 0 3px 0 #5b2a3a; }
+    .card p { margin: 0 auto 18px; color: var(--text); font-size: 17px; line-height: 1.35; }
+    button {
+      width: 100%;
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 999px;
+      color: #fbe3d3;
+      background: linear-gradient(180deg, #c4534f, var(--blood) 60%, #5e1a1f);
+      box-shadow: 0 4px 0 #3a1219, inset 0 2px 0 rgba(255,200,180,.35);
+      cursor: pointer;
+      font: 400 18px var(--wet);
+    }
+    button:hover { filter: brightness(1.12); }
+    button:active { transform: translateY(2px); box-shadow: 0 2px 0 #3a1219; }
+    button:disabled { opacity: .55; cursor: wait; }
+    button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+    footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin: 13px 3px 0;
+      color: var(--flesh-dim);
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .sound-toggle { width: auto; padding: 6px 8px; font: 14px "Patrick Hand", sans-serif; box-shadow: none; white-space: nowrap; }
+    .audio-status { margin: 8px 0 0; color: var(--gold); font-size: 14px; }
+    .style-credit { margin: 8px 0 0; text-align: center; color: var(--flesh-dim); font-size: 12px; }
+    .style-credit a { color: var(--flesh); }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (orientation: landscape) and (max-height: 560px) {
+      main {
+        width: auto;
+        display: grid;
+        grid-template-columns: var(--stage-w) minmax(150px, 230px);
+        grid-template-rows: auto auto 1fr;
+        column-gap: 16px;
+        align-items: start;
+      }
+      .stage { grid-column: 1; grid-row: 1 / span 4; }
+      header, footer, .style-credit, .audio-status { grid-column: 2; }
+      header { flex-direction: column; align-items: flex-start; margin: 0 0 10px; }
+      footer { flex-direction: column; align-items: flex-start; margin: 0; }
+      .subtitle { display: none; }
+    }
+    @media (hover: none) { button:hover { filter: none; } .sound-toggle { min-height: 40px; padding: 8px 14px; } }
+    @media (max-width: 360px) {
+      .subtitle { display: none; }
+      .card { padding: 18px; }
+    }
+    @media (max-width: 360px), (orientation: landscape) and (max-height: 560px) {
+      .overlay { padding: 12px; }
+      .card { padding: 14px; }
+      .card p { font-size: 15px; margin-bottom: 12px; }
+      h2 { font-size: 21px; margin: 6px 0 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">&#10022;</div>
+        <div><h1>A stroll with Greg</h1><p class="subtitle">Bad skin. Worse luck.</p></div>
+      </div>
+      <div class="scores">
+        <div class="score" aria-label="Pimples passed"><span>POPS</span><strong id="score">0</strong></div>
+        <div class="score" aria-label="Pus hits collected"><span>PUS</span><strong id="pus-score">0</strong></div>
+      </div>
+    </header>
+    <div class="stage">
+      <canvas id="game" tabindex="0" aria-label="A stroll with Greg. Fly between the pimples. Click, tap, or press Space to flap."></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card">
+          <div class="sparkle" aria-hidden="true">&#10022;</div>
+          <h2 id="message-title">Ready to pop?</h2>
+          <p id="message-body">Fly between the pimples. Collect yellow pus for PUS points.</p>
+          <button id="play" type="button">Let's fly!</button>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <span id="controls-hint">Click, tap, or press Space</span>
+      <button id="sound" class="sound-toggle" type="button" aria-pressed="false"
+        aria-label="Mute music and sound effects" title="Sound starts when you play">Sound: on</button>
+    </footer>
+    <p class="style-credit">Unofficial fan art inspired by <a href="https://hairypopsicles.com/" target="_blank" rel="noopener noreferrer">Hairy Popsicles</a> — <a href="https://hairypopsicles.com/trailer/" target="_blank" rel="noopener noreferrer">trailer</a> &amp; <a href="https://hairypopsicles.com/episodes/" target="_blank" rel="noopener noreferrer">episodes</a>.</p>
+    <p id="audio-status" class="audio-status" role="status" hidden></p>
+    <div id="announcement" class="sr-only" aria-live="polite"></div>
+  </main>
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const scoreDisplay = document.getElementById("score");
+    const pusScoreDisplay = document.getElementById("pus-score");
+    const overlay = document.getElementById("overlay");
+    const title = document.getElementById("message-title");
+    const message = document.getElementById("message-body");
+    const playButton = document.getElementById("play");
+    const announcement = document.getElementById("announcement");
+    const soundButton = document.getElementById("sound");
+    const audioStatus = document.getElementById("audio-status");
+
+    const WIDTH = 420, HEIGHT = 580, GROUND = 544;
+    const PIMPLE_WIDTH = 70, GAP = 220, SPACING = 230, SPEED = 145;
+    const PLAYER_HALF_WIDTH = 24, PLAYER_HALF_HEIGHT = 37;
+    const GOO_DURATION = 1.8;
+    const MAX_PUS = 450;
+    const SQUEEZE_MIN = 650, SQUEEZE_MAX = 1500;
+    const SQUEEZE_DURATION = 3.2, EXPLOSION_DURATION = 2.2;
+    const STROLL_MESSAGES = [
+      "All squeezed out. Another little stroll?",
+      "A fresh start is only a stroll away.",
+      "Fancy another little stroll?",
+      "Shall we wander again?",
+      "A little yellow detour. One more stroll?",
+      "Take a breath, wipe off, and wander again.",
+      "No rush. The next stroll is waiting.",
+      "A clean slate, a grubby face. Another stroll?",
+      "Every stroll needs a squeeze break. Ready for another?",
+      "Let's leave that puddle behind. Shall we stroll?"
+    ];
+    const GAME_OVER_MESSAGES = [
+      "No puss for dinner tonight!",
+      "Try and squeeze harder, you slob!",
+      "Your face is a pus buffet!",
+      "Freshly squeezed failure!",
+      "All ooze, no glory!",
+      "Marinated in your own mess!",
+      "The zit hit the fan!",
+      "A face only a boil could love!",
+      "You brought a spoon to a pus fight!",
+      "Scrape yourself off and squeeze again!"
+    ];
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = WIDTH * pixelRatio;
+    canvas.height = HEIGHT * pixelRatio;
+    ctx.scale(pixelRatio, pixelRatio);
+
+    let phase = "ready";
+    let score = 0;
+    let pusScore = 0;
+    let lastGameOverMessage = -1;
+    let player = { x: 105, y: 245, vy: 0 };
+    let pimples = [makePimple(WIDTH - 95, 275)];
+    let droplets = [];
+    let pus = [];
+    let gooTime = 0;
+    let splatTime = 0;
+    let squeezeAt = SQUEEZE_MIN;
+    let squeezeTime = 0;
+    let explosionTime = 0;
+    let squeezedEnding = false;
+    let lastStrollMessage = -1;
+    let squeezeOrigin = { x: 105, y: 245 };
+    let explosionBlobs = [];
+    let characterSprite = null;
+    let characterLoadFailed = false;
+    let previousTime = 0;
+    let elapsed = 0;
+
+    let audioContext = null;
+    let masterGain = null;
+    let musicGain = null;
+    let noiseBuffer = null;
+    let musicTimer = null;
+    let musicStep = 0;
+    let nextBeat = 0;
+    let muted = false;
+    let audioFailed = false;
+
+    function reportAudioError(error) {
+      console.error("Game audio unavailable:", error);
+      audioFailed = true;
+      stopMusic();
+      if (masterGain) masterGain.gain.setValueAtTime(0, audioContext.currentTime);
+      audioStatus.textContent = "Audio unavailable. You can still play without sound.";
+      audioStatus.hidden = false;
+      soundButton.textContent = "No audio";
+      soundButton.disabled = true;
+    }
+
+    async function activateAudio(withSqueeze) {
+      if (muted || audioFailed || document.hidden) return;
+      try {
+        if (!audioContext) {
+          audioContext = new AudioContext();
+          masterGain = audioContext.createGain();
+          masterGain.gain.value = .4;
+          musicGain = audioContext.createGain();
+          musicGain.gain.value = 0;
+          musicGain.connect(masterGain);
+          const limiter = audioContext.createDynamicsCompressor();
+          limiter.threshold.value = -18;
+          limiter.knee.value = 24;
+          limiter.ratio.value = 4;
+          masterGain.connect(limiter);
+          limiter.connect(audioContext.destination);
+          noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
+          const samples = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+        }
+        if (audioContext.state !== "running") await audioContext.resume();
+        if (muted || document.hidden || (phase !== "playing" && phase !== "splatter")) return;
+        startMusic();
+        if (withSqueeze) playSqueeze();
+      } catch (error) {
+        reportAudioError(error);
+      }
+    }
+
+    function tone(frequency, time, duration, volume, type, endFrequency, destination = musicGain) {
+      const oscillator = audioContext.createOscillator();
+      const filter = audioContext.createBiquadFilter();
+      const envelope = audioContext.createGain();
+      oscillator.type = type;
+      oscillator.frequency.setValueAtTime(frequency, time);
+      oscillator.frequency.exponentialRampToValueAtTime(endFrequency, time + duration);
+      filter.type = "lowpass";
+      filter.frequency.value = type === "sawtooth" ? 420 : 1800;
+      envelope.gain.setValueAtTime(.0001, time);
+      envelope.gain.exponentialRampToValueAtTime(volume, time + .008);
+      envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+      oscillator.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(destination);
+      oscillator.onended = () => { oscillator.disconnect(); filter.disconnect(); envelope.disconnect(); };
+      oscillator.start(time);
+      oscillator.stop(time + duration);
+    }
+
+    function noise(time, duration, volume, frequency, destination = musicGain) {
+      const source = audioContext.createBufferSource();
+      const filter = audioContext.createBiquadFilter();
+      const envelope = audioContext.createGain();
+      source.buffer = noiseBuffer;
+      filter.type = "bandpass";
+      filter.Q.value = 3;
+      filter.frequency.setValueAtTime(frequency, time);
+      filter.frequency.exponentialRampToValueAtTime(180, time + duration);
+      envelope.gain.setValueAtTime(.0001, time);
+      envelope.gain.exponentialRampToValueAtTime(volume, time + .008);
+      envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(destination);
+      source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); };
+      source.start(time);
+      source.stop(time + duration);
+    }
+
+    function playSqueeze() {
+      const time = audioContext.currentTime + .005;
+      const out = audioContext.createGain();
+      out.gain.value = .55;
+      out.connect(masterGain);
+
+      // Wet squelch: noise through a resonant lowpass that wobbles shut, with a bubbly tremolo.
+      const source = audioContext.createBufferSource();
+      source.buffer = noiseBuffer;
+      source.playbackRate.value = .6 + Math.random() * .25;
+      const filter = audioContext.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.Q.value = 9;
+      filter.frequency.setValueAtTime(1500 + Math.random() * 500, time);
+      filter.frequency.exponentialRampToValueAtTime(420, time + .06);
+      filter.frequency.exponentialRampToValueAtTime(900, time + .11);
+      filter.frequency.exponentialRampToValueAtTime(160, time + .3);
+      const wobble = audioContext.createOscillator();
+      const wobbleDepth = audioContext.createGain();
+      wobble.frequency.value = 26 + Math.random() * 14;
+      wobbleDepth.gain.value = .45;
+      const envelope = audioContext.createGain();
+      envelope.gain.setValueAtTime(.0001, time);
+      envelope.gain.exponentialRampToValueAtTime(.32, time + .015);
+      envelope.gain.exponentialRampToValueAtTime(.12, time + .12);
+      envelope.gain.exponentialRampToValueAtTime(.0001, time + .32);
+      const tremolo = audioContext.createGain();
+      tremolo.gain.value = .55;
+      wobble.connect(wobbleDepth);
+      wobbleDepth.connect(tremolo.gain);
+      source.connect(filter);
+      filter.connect(envelope);
+      envelope.connect(tremolo);
+      tremolo.connect(out);
+      source.onended = () => { source.disconnect(); filter.disconnect(); envelope.disconnect(); tremolo.disconnect(); wobble.disconnect(); wobbleDepth.disconnect(); };
+      source.start(time);
+      source.stop(time + .33);
+      wobble.start(time);
+      wobble.stop(time + .33);
+
+      // Wet bubbles rise in pitch, then a low gurgle.
+      for (let i = 0; i < 3; i++) {
+        const start = time + .03 + i * .045 + Math.random() * .03;
+        const pitch = 180 + Math.random() * 220;
+        tone(pitch, start, .045, .05, "sine", pitch * 2.6, out);
+      }
+      tone(95, time + .02, .22, .07, "triangle", 42, out);
+      setTimeout(() => out.disconnect(), 600);
+    }
+
+    function scheduleMusic() {
+      if (muted || document.hidden || (phase !== "playing" && phase !== "splatter")) {
+        stopMusic();
+        return;
+      }
+      // Schedule slightly ahead so browser timers cannot wobble the beat.
+      if (nextBeat < audioContext.currentTime) nextBeat = audioContext.currentTime + .02;
+      const bass = [55, 55, 65.41, 55, 51.91, 55, 58.27, 51.91, 55, 55, 65.41, 73.42, 51.91, 49, 58.27, 51.91];
+      const melody = [220, 233.08, 207.65, 155.56];
+      while (nextBeat < audioContext.currentTime + .12) {
+        const step = musicStep % bass.length;
+        tone(bass[step], nextBeat, .24, .24, "sawtooth", bass[step] * .985);
+        if (step % 4 === 0) {
+          tone(115, nextBeat, .16, .28, "sine", 38);
+          tone(melody[step / 4], nextBeat, .75, .06, "triangle", melody[step / 4] * .97);
+        }
+        if (step % 4 === 2) noise(nextBeat, .09, .17, 1200);
+        if (step % 2 === 1) noise(nextBeat, .04, .08, 3500);
+        musicStep++;
+        nextBeat += 60 / 108 / 2;
+      }
+    }
+
+    function startMusic() {
+      if (musicTimer !== null) return;
+      musicStep = 0;
+      nextBeat = audioContext.currentTime + .025;
+      musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+      musicGain.gain.setTargetAtTime(1, audioContext.currentTime, .03);
+      scheduleMusic();
+      musicTimer = setInterval(scheduleMusic, 40);
+    }
+
+    function stopMusic() {
+      if (musicTimer !== null) clearInterval(musicTimer);
+      musicTimer = null;
+      if (musicGain) {
+        musicGain.gain.cancelScheduledValues(audioContext.currentTime);
+        musicGain.gain.setTargetAtTime(0, audioContext.currentTime, .03);
+      }
+    }
+
+    function startGame() {
+      if (!characterSprite) {
+        announcement.textContent = characterLoadFailed
+          ? "The character image could not be loaded."
+          : "The character image is still loading.";
+        return;
+      }
+      phase = "playing";
+      score = 0;
+      pusScore = 0;
+      squeezeAt = SQUEEZE_MIN + Math.floor(Math.random() * (SQUEEZE_MAX - SQUEEZE_MIN + 1));
+      squeezeTime = 0;
+      explosionTime = 0;
+      squeezedEnding = false;
+      explosionBlobs = [];
+      elapsed = 0;
+      player = { x: 105, y: 245, vy: -285 };
+      pimples = [makePimple(WIDTH + 35, 275)];
+      droplets = [];
+      pus = [];
+      gooTime = 0;
+      splatTime = 0;
+      scoreDisplay.textContent = "0";
+      pusScoreDisplay.textContent = "0";
+      announcement.textContent = "Game started.";
+      overlay.hidden = true;
+      void activateAudio(true);
+    }
+
+    function flap() {
+      if (phase === "playing") {
+        player.vy = -285;
+        void activateAudio(true);
+      }
+      else if (phase === "ready" || phase === "over") startGame();
+    }
+
+    function endGame() {
+      phase = "over";
+      if (squeezedEnding) {
+        const choices = STROLL_MESSAGES.map((_, index) => index)
+          .filter((index) => index !== lastStrollMessage);
+        lastStrollMessage = choices[Math.floor(Math.random() * choices.length)];
+        title.textContent = "Freshly squeezed!";
+        message.textContent = `${pusScore.toLocaleString("en-US")} PUS collected. ${STROLL_MESSAGES[lastStrollMessage]}`;
+        playButton.textContent = "Take another stroll";
+      } else {
+        const choices = GAME_OVER_MESSAGES.map((_, index) => index)
+          .filter((index) => index !== lastGameOverMessage);
+        lastGameOverMessage = choices[Math.floor(Math.random() * choices.length)];
+        title.textContent = GAME_OVER_MESSAGES[lastGameOverMessage];
+        message.textContent = `${score} ${score === 1 ? "pimple" : "pimples"} passed. ${pusScore} pus ${pusScore === 1 ? "hit" : "hits"} collected. Back for seconds?`;
+        playButton.textContent = "Fly again";
+      }
+      announcement.textContent = `Game over. ${title.textContent} ${message.textContent}`;
+      overlay.hidden = false;
+      stopMusic();
+    }
+
+    function popPimple(pimple) {
+      if (pimple.popped) return;
+      pimple.popped = true;
+      pimple.popAge = 0;
+      gooTime = GOO_DURATION;
+      for (const y of [pimple.center - GAP / 2, pimple.center + GAP / 2]) {
+        for (let i = 0; i < 16; i++) {
+          droplets.push({
+            x: pimple.x + PIMPLE_WIDTH / 2,
+            y,
+            targetX: (Math.random() - .5) * 48,
+            targetY: (Math.random() - .5) * 58,
+            age: -Math.random() * .15,
+            duration: .35 + Math.random() * .35,
+            size: 2.5 + Math.random() * 3.5
+          });
+        }
+      }
+      firePus(pimple, true, 22);
+      firePus(pimple, false, 22);
+    }
+
+    function makePimpleSide() {
+      return {
+        head: 13 + Math.random() * 9,
+        offset: (Math.random() - .5) * 18,
+        squirt: 0,
+        bumps: Array.from({ length: 7 }, () => ({
+          t: Math.random(), side: Math.random() < .5 ? -1 : 1, r: 6 + Math.random() * 8
+        })),
+        heads: Array.from({ length: 2 + Math.floor(Math.random() * 3) }, () => ({
+          t: .1 + Math.random() * .8, dx: 16 + Math.random() * 38, r: 2.5 + Math.random() * 3.5
+        })),
+        veinSeed: Math.random() * 1000
+      };
+    }
+
+    function makePimple(x, center) {
+      return {
+        x, center, popped: false, popAge: 0,
+        top: makePimpleSide(), bottom: makePimpleSide(),
+        shotTimer: .3 + Math.random() * 1.3
+      };
+    }
+
+    function firePus(pimple, fromTop, count = 12 + Math.floor(Math.random() * 12)) {
+      const side = fromTop ? pimple.top : pimple.bottom;
+      const direction = fromTop ? 1 : -1;
+      const tip = fromTop ? pimple.center - GAP / 2 : pimple.center + GAP / 2;
+      const originX = pimple.x + PIMPLE_WIDTH / 2 + side.offset;
+      const aim = (Math.random() - .65) * 1.2;
+      const power = 150 + Math.random() * 190;
+      side.squirt = .25;
+      for (let i = 0; i < count && pus.length < MAX_PUS; i++) {
+        const angle = aim + (Math.random() - .5) * .45;
+        const speed = power * (.6 + Math.random() * .55);
+        pus.push({
+          x: originX + (Math.random() - .5) * 6,
+          y: tip,
+          vx: Math.sin(angle) * speed,
+          vy: direction * Math.cos(angle) * speed,
+          age: -i * .012,
+          life: 1.1 + Math.random() * .9,
+          size: 2 + Math.random() * 3.5,
+          landed: false
+        });
+      }
+    }
+
+    function updateEffects(dt) {
+      gooTime = Math.max(0, gooTime - dt);
+      for (const pimple of pimples) {
+        if (pimple.popped) pimple.popAge += dt;
+        pimple.top.squirt = Math.max(0, pimple.top.squirt - dt);
+        pimple.bottom.squirt = Math.max(0, pimple.bottom.squirt - dt);
+      }
+      droplets = droplets.filter((droplet) => {
+        droplet.age += dt;
+        if (droplet.age >= 0 && droplet.age <= droplet.duration) {
+          const progress = droplet.age / droplet.duration;
+          const x = droplet.x + (player.x + droplet.targetX - droplet.x) * progress;
+          const y = droplet.y + (player.y + droplet.targetY - droplet.y) * progress - Math.sin(Math.PI * progress) * 20;
+          if (collectPusHit(x, y)) return false;
+        }
+        return droplet.age < droplet.duration;
+      });
+      const scroll = phase === "playing" ? SPEED : 0;
+      pus = pus.filter((blob) => {
+        blob.age += dt;
+        if (blob.age < 0) return true;
+        if (blob.landed) {
+          blob.x -= scroll * dt;
+        } else {
+          blob.vy += 520 * dt;
+          blob.x += (blob.vx - scroll) * dt;
+          blob.y += blob.vy * dt;
+          if (blob.y > GROUND - 2) {
+            blob.y = GROUND - 2;
+            blob.landed = true;
+          }
+        }
+        if (collectPusHit(blob.x, blob.y)) return false;
+        return blob.age < blob.life && blob.x > -20 && blob.x < WIDTH + 40;
+      });
+    }
+
+    function collectPusHit(x, y) {
+      if (phase !== "playing" || Math.abs(x - player.x) >= PLAYER_HALF_WIDTH ||
+          Math.abs(y - player.y) >= PLAYER_HALF_HEIGHT) return false;
+      gooTime = GOO_DURATION;
+      pusScore += 1;
+      pusScoreDisplay.textContent = String(pusScore);
+      if (pusScore >= squeezeAt) {
+        phase = "squeezing";
+        squeezedEnding = true;
+        squeezeOrigin = { x: player.x, y: player.y };
+        player.vy = 0;
+        stopMusic();
+      }
+      return true;
+    }
+
+    function pusWeight() {
+      return 1 + .65 * Math.min(pusScore / SQUEEZE_MAX, 1);
+    }
+
+    function beginPusExplosion() {
+      phase = "explosion";
+      explosionTime = 0;
+      explosionBlobs = Array.from({ length: 90 }, () => {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 180 + Math.random() * 520;
+        return { vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, size: 5 + Math.random() * 15 };
+      });
+      if (!muted && !audioFailed && audioContext && audioContext.state === "running") playSqueeze();
+      announcement.textContent = "A huge yellow pus explosion!";
+    }
+
+    function update(dt) {
+      if (phase === "squeezing") {
+        squeezeTime += dt;
+        const progress = Math.min(1, squeezeTime / 1.7);
+        const ease = progress * progress * (3 - 2 * progress);
+        player.x = squeezeOrigin.x + (WIDTH / 2 - squeezeOrigin.x) * ease;
+        player.y = squeezeOrigin.y + (HEIGHT * .46 - squeezeOrigin.y) * ease;
+        if (squeezeTime >= SQUEEZE_DURATION) beginPusExplosion();
+        return;
+      }
+      if (phase === "explosion") {
+        explosionTime = Math.min(EXPLOSION_DURATION, explosionTime + dt);
+        if (explosionTime >= EXPLOSION_DURATION) endGame();
+        return;
+      }
+      updateEffects(dt);
+      if (phase === "squeezing") return;
+      if (phase === "splatter") {
+        splatTime -= dt;
+        if (splatTime <= 0) endGame();
+        return;
+      }
+      if (phase !== "playing") return;
+      elapsed += dt;
+      player.vy += 850 * pusWeight() * dt;
+      player.y += player.vy * dt;
+
+      if (player.y - PLAYER_HALF_HEIGHT < 0 || player.y + PLAYER_HALF_HEIGHT > GROUND) {
+        endGame();
+        return;
+      }
+
+      for (const pimple of pimples) {
+        pimple.x -= SPEED * dt;
+        if (!pimple.popped && pimple.x < WIDTH - 20 && pimple.x > player.x - 10) {
+          pimple.shotTimer -= dt;
+          if (pimple.shotTimer <= 0) {
+            firePus(pimple, Math.random() < .5);
+            if (Math.random() < .3) firePus(pimple, Math.random() < .5);
+            pimple.shotTimer = .7 + Math.random() * 1.6;
+          }
+        }
+        if (player.x + PLAYER_HALF_WIDTH > pimple.x && player.x - PLAYER_HALF_WIDTH < pimple.x + PIMPLE_WIDTH &&
+            (player.y - PLAYER_HALF_HEIGHT < pimple.center - GAP / 2 ||
+             player.y + PLAYER_HALF_HEIGHT > pimple.center + GAP / 2)) {
+          popPimple(pimple);
+          phase = "splatter";
+          splatTime = 1.2;
+          player.vy = 0;
+          announcement.textContent = "A pimple popped!";
+          return;
+        }
+        if (!pimple.popped && pimple.x + PIMPLE_WIDTH < player.x - PLAYER_HALF_WIDTH) {
+          popPimple(pimple);
+          score += 1;
+          scoreDisplay.textContent = String(score);
+          announcement.textContent = `Score: ${score}.`;
+        }
+      }
+
+      const last = pimples[pimples.length - 1];
+      if (last.x < WIDTH - SPACING) {
+        const center = Math.max(165, Math.min(390, last.center + (Math.random() - .5) * 150));
+        pimples.push(makePimple(last.x + SPACING, center));
+      }
+      if (pimples[0].x + PIMPLE_WIDTH < -10) pimples.shift();
+    }
+
+    function roundedRect(x, y, width, height, radius) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, width, height, radius);
+    }
+
+    function rnd(seed) {
+      const value = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+      return value - Math.floor(value);
+    }
+
+    const HAIRS = Array.from({ length: 75 }, (_, i) => ({
+      x: rnd(i * 3.1) * WIDTH,
+      y: rnd(i * 7.7 + 1) * (GROUND - 10),
+      length: 14 + rnd(i * 1.3 + 2) * 24,
+      angle: -2.3 + rnd(i * 5.9 + 3) * .8,
+      curl: (rnd(i * 2.2 + 4) - .5) * 16
+    }));
+    const PORES = Array.from({ length: 140 }, (_, i) => ({
+      x: rnd(i * 4.3 + 9) * WIDTH, y: rnd(i * 6.1 + 5) * GROUND, r: .7 + rnd(i * 8.8) * 1.1
+    }));
+    const BLOTCHES = Array.from({ length: 9 }, (_, i) => ({
+      x: rnd(i * 9.3 + 11) * WIDTH, y: rnd(i * 4.4 + 13) * GROUND,
+      rx: 35 + rnd(i * 2.9) * 45, ry: 20 + rnd(i * 3.7) * 30
+    }));
+    const MOLES = [{ x: 90, y: 150, r: 6 }, { x: 300, y: 390, r: 4.5 }, { x: 250, y: 70, r: 3.5 }];
+
+    let skinTile = null;
+
+    // Pre-render the hairy skin once; redrawing every hair each frame is too slow on phones.
+    function buildSkinTile() {
+      skinTile = document.createElement("canvas");
+      skinTile.width = WIDTH * pixelRatio;
+      skinTile.height = HEIGHT * pixelRatio;
+      const c = skinTile.getContext("2d");
+      c.scale(pixelRatio, pixelRatio);
+      const skin = c.createLinearGradient(0, 0, 0, HEIGHT);
+      skin.addColorStop(0, "#e9b9a0");
+      skin.addColorStop(.6, "#c98f7d");
+      skin.addColorStop(1, "#8e5555");
+      c.fillStyle = skin;
+      c.fillRect(0, 0, WIDTH, HEIGHT);
+      for (const ox of [-WIDTH, 0, WIDTH]) {
+        c.fillStyle = "rgba(204,105,95,.13)";
+        for (const blotch of BLOTCHES) {
+          c.beginPath();
+          c.ellipse(ox + blotch.x, blotch.y, blotch.rx, blotch.ry, 0, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.strokeStyle = "rgba(150,78,66,.18)";
+        c.lineWidth = 3;
+        for (let i = 0; i < 4; i++) {
+          const y = 60 + i * 125;
+          c.beginPath();
+          c.moveTo(ox + 20, y);
+          c.quadraticCurveTo(ox + WIDTH / 2, y + 28, ox + WIDTH - 20, y - 6);
+          c.stroke();
+        }
+        c.fillStyle = "rgba(135,65,55,.35)";
+        for (const pore of PORES) {
+          c.beginPath();
+          c.arc(ox + pore.x, pore.y, pore.r, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.fillStyle = "#7a4a36";
+        for (const mole of MOLES) {
+          c.beginPath();
+          c.arc(ox + mole.x, mole.y, mole.r, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.strokeStyle = "rgba(55,32,22,.8)";
+        c.lineWidth = 1.2;
+        c.lineCap = "round";
+        for (const hair of HAIRS) {
+          const x = ox + hair.x;
+          const endX = x + Math.cos(hair.angle) * hair.length;
+          const endY = hair.y + Math.sin(hair.angle) * hair.length;
+          c.beginPath();
+          c.moveTo(x, hair.y);
+          c.quadraticCurveTo((x + endX) / 2 + hair.curl, (hair.y + endY) / 2 - hair.curl * .4, endX, endY);
+          c.stroke();
+        }
+        c.lineWidth = 1.6;
+        for (const mole of MOLES) {
+          c.beginPath();
+          c.moveTo(ox + mole.x, mole.y);
+          c.quadraticCurveTo(ox + mole.x - 4, mole.y - 14, ox + mole.x - 14, mole.y - 22);
+          c.stroke();
+        }
+      }
+    }
+
+    function background() {
+      if (!skinTile) buildSkinTile();
+      const shift = (elapsed * 50) % WIDTH;
+      ctx.drawImage(skinTile, -shift, 0, WIDTH, HEIGHT);
+      ctx.drawImage(skinTile, WIDTH - shift - .5, 0, WIDTH, HEIGHT);
+    }
+
+    function makeCharacterSprite(image) {
+      const sprite = document.createElement("canvas");
+      sprite.width = 115;
+      sprite.height = 175;
+      const spriteContext = sprite.getContext("2d", { willReadFrequently: true });
+      spriteContext.drawImage(image, 40, 50, 575, 875, 0, 0, sprite.width, sprite.height);
+
+      // Remove the play button from the supplied video screenshot.
+      const pixels = spriteContext.getImageData(0, 0, sprite.width, sprite.height);
+      const data = pixels.data;
+      const centerX = (378 - 40) / 5, centerY = (447 - 50) / 5, radius = 12.5;
+      const mask = new Uint8Array(sprite.width * sprite.height);
+      const sum = [0, 0, 0];
+      let samples = 0;
+      for (let y = Math.floor(centerY - radius - 2); y <= Math.ceil(centerY + radius + 2); y++) {
+        for (let x = Math.floor(centerX - radius - 2); x <= Math.ceil(centerX + radius + 2); x++) {
+          const distance = Math.hypot(x - centerX, y - centerY);
+          const index = y * sprite.width + x;
+          if (distance <= radius) mask[index] = 1;
+          else if (distance <= radius + 2) {
+            for (let channel = 0; channel < 3; channel++) sum[channel] += data[index * 4 + channel];
+            samples++;
+          }
+        }
+      }
+      if (!samples) throw new Error("Could not prepare the character image.");
+      for (let index = 0; index < mask.length; index++) {
+        if (mask[index]) {
+          for (let channel = 0; channel < 3; channel++) data[index * 4 + channel] = sum[channel] / samples;
+        }
+      }
+      for (let pass = 0; pass < 180; pass++) {
+        for (let y = Math.floor(centerY - radius); y <= Math.ceil(centerY + radius); y++) {
+          for (let x = Math.floor(centerX - radius); x <= Math.ceil(centerX + radius); x++) {
+            const index = y * sprite.width + x;
+            if (!mask[index]) continue;
+            for (let channel = 0; channel < 3; channel++) {
+              data[index * 4 + channel] = (
+                data[(index - 1) * 4 + channel] + data[(index + 1) * 4 + channel] +
+                data[(index - sprite.width) * 4 + channel] + data[(index + sprite.width) * 4 + channel]
+              ) / 4;
+            }
+          }
+        }
+      }
+      spriteContext.putImageData(pixels, 0, 0);
+
+      spriteContext.globalCompositeOperation = "destination-in";
+      spriteContext.setTransform(.2, 0, 0, .2, -8, -10);
+      spriteContext.beginPath();
+      spriteContext.moveTo(493, 54);
+      spriteContext.bezierCurveTo(384, 51, 195, 102, 105, 159);
+      spriteContext.bezierCurveTo(52, 192, 50, 249, 61, 340);
+      spriteContext.lineTo(74, 515);
+      spriteContext.bezierCurveTo(55, 504, 39, 517, 51, 558);
+      spriteContext.bezierCurveTo(61, 608, 75, 650, 88, 709);
+      spriteContext.bezierCurveTo(97, 756, 121, 781, 151, 758);
+      spriteContext.lineTo(164, 735);
+      spriteContext.bezierCurveTo(184, 764, 211, 790, 253, 812);
+      spriteContext.bezierCurveTo(272, 844, 297, 886, 336, 907);
+      spriteContext.bezierCurveTo(373, 930, 415, 919, 444, 892);
+      spriteContext.bezierCurveTo(463, 874, 477, 843, 492, 831);
+      spriteContext.bezierCurveTo(511, 814, 521, 780, 518, 753);
+      spriteContext.bezierCurveTo(535, 741, 545, 710, 548, 679);
+      spriteContext.bezierCurveTo(568, 648, 580, 620, 580, 598);
+      spriteContext.bezierCurveTo(597, 578, 603, 548, 603, 518);
+      spriteContext.bezierCurveTo(620, 469, 609, 410, 580, 365);
+      spriteContext.bezierCurveTo(567, 342, 556, 335, 561, 305);
+      spriteContext.bezierCurveTo(570, 253, 569, 185, 569, 151);
+      spriteContext.bezierCurveTo(568, 100, 552, 65, 521, 58);
+      spriteContext.bezierCurveTo(511, 55, 502, 54, 493, 54);
+      spriteContext.closePath();
+      spriteContext.fill();
+      return sprite;
+    }
+
+    function drawPimpleColumn(x, startY, endY, downward, pimple, time) {
+      const height = endY - startY;
+      if (height <= 0) return;
+      const side = downward ? pimple.top : pimple.bottom;
+      const direction = downward ? 1 : -1;
+      const tip = downward ? endY : startY;
+
+      ctx.fillStyle = "rgba(190,55,55,.22)";
+      roundedRect(x - 4, startY, PIMPLE_WIDTH + 8, height, 22);
+      ctx.fill();
+
+      const skin = ctx.createLinearGradient(x, 0, x + PIMPLE_WIDTH, 0);
+      skin.addColorStop(0, "#9e4744");
+      skin.addColorStop(.3, "#e3a08a");
+      skin.addColorStop(.7, "#cf7f70");
+      skin.addColorStop(1, "#8f403f");
+      ctx.fillStyle = skin;
+      ctx.beginPath();
+      ctx.roundRect(x + 4, startY, PIMPLE_WIDTH - 8, height, 18);
+      for (const bump of side.bumps) {
+        const bumpY = startY + bump.t * height;
+        if (bumpY < startY + 8 || bumpY > endY - 8) continue;
+        const bumpX = bump.side < 0 ? x + bump.r : x + PIMPLE_WIDTH - bump.r;
+        ctx.moveTo(bumpX + bump.r, bumpY);
+        ctx.arc(bumpX, bumpY, bump.r, 0, Math.PI * 2);
+      }
+      ctx.fill("nonzero");
+      ctx.save();
+      ctx.clip("nonzero");
+      ctx.strokeStyle = "rgba(110,38,38,.28)";
+      ctx.lineWidth = 2;
+      for (let y = startY + 16; y < endY - 8; y += 30) {
+        ctx.beginPath();
+        ctx.moveTo(x + 6, y);
+        ctx.quadraticCurveTo(x + PIMPLE_WIDTH / 2, y + 7, x + PIMPLE_WIDTH - 6, y - 1);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = "rgba(140,25,45,.5)";
+      ctx.lineWidth = 1.3;
+      for (let vein = 0; vein < 3; vein++) {
+        let veinX = x + 15 + rnd(side.veinSeed + vein) * 40;
+        let veinY = tip - direction * 22;
+        ctx.beginPath();
+        ctx.moveTo(veinX, veinY);
+        for (let k = 1; k <= 6; k++) {
+          veinX += (rnd(side.veinSeed + vein * 10 + k) - .5) * 16;
+          veinY -= direction * 15;
+          ctx.lineTo(veinX, veinY);
+        }
+        ctx.stroke();
+      }
+      for (const head of side.heads) {
+        const headY = startY + head.t * height;
+        if (Math.abs(headY - tip) < 42) continue;
+        ctx.fillStyle = "#c0504d";
+        ctx.beginPath();
+        ctx.ellipse(x + head.dx, headY, head.r + 3, head.r + 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f3d046";
+        ctx.beginPath();
+        ctx.ellipse(x + head.dx, headY, head.r, head.r * .8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.75)";
+        ctx.beginPath();
+        ctx.arc(x + head.dx - head.r * .35, headY - head.r * .3, head.r * .25, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      const radius = side.head * (1 + side.squirt * .8);
+      const headX = x + PIMPLE_WIDTH / 2 + side.offset;
+      const headY = tip - direction * radius * .55;
+      const halo = ctx.createRadialGradient(headX, headY, radius * .3, headX, headY, radius * 1.6);
+      halo.addColorStop(0, "rgba(212,62,62,.9)");
+      halo.addColorStop(1, "rgba(212,62,62,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(headX, headY, radius * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#d1766a";
+      ctx.beginPath();
+      ctx.ellipse(headX, headY, radius, radius * .85, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (!pimple.popped) {
+        const pulse = Math.sin(time * 5 + side.offset) * 1.2;
+        const pusHead = ctx.createRadialGradient(headX - radius * .2, headY - radius * .2, 1, headX, headY, radius * .7);
+        pusHead.addColorStop(0, "#fff6b0");
+        pusHead.addColorStop(.5, "#f5d23c");
+        pusHead.addColorStop(1, "#c4951c");
+        ctx.fillStyle = pusHead;
+        ctx.beginPath();
+        ctx.ellipse(headX, headY + direction * 2, radius * .62 + pulse, radius * .52 + pulse * .5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,.8)";
+        ctx.beginPath();
+        ctx.ellipse(headX - radius * .25, headY - radius * .2, radius * .16, radius * .1, -.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = "#7a2f35";
+        ctx.beginPath();
+        ctx.ellipse(headX, headY, radius * .55, radius * .42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f1cd36";
+        const drip = Math.min(20, pimple.popAge * 30);
+        ctx.beginPath();
+        ctx.ellipse(headX, headY + direction * (radius * .3 + drip / 2), 3.5, 4 + drip / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (pimple.popped && pimple.popAge < .5) {
+        ctx.strokeStyle = `rgba(245,206,52,${1 - pimple.popAge * 2})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(headX, tip, 7 + pimple.popAge * 40, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawPimple(pimple, time) {
+      const top = pimple.center - GAP / 2;
+      const bottom = pimple.center + GAP / 2;
+      drawPimpleColumn(pimple.x, 0, top, true, pimple, time);
+      drawPimpleColumn(pimple.x, bottom, GROUND, false, pimple, time);
+    }
+
+    function drawCharacter(time) {
+      if (!characterSprite) return;
+      const x = phase === "ready" ? WIDTH / 2 : player.x;
+      const y = phase === "ready" ? 112 + Math.sin(time * 4) * 5 : player.y;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(phase === "playing" ? Math.max(-.35, Math.min(.5, player.vy / 650)) : 0);
+      if (phase === "squeezing") {
+        const pinch = Math.max(0, Math.min(1, (squeezeTime - 2.1) / 1.1));
+        ctx.scale(1 - pinch * .7, 1 + pinch * .35);
+      }
+      ctx.drawImage(characterSprite, -29, -44, 58, 88);
+      if (gooTime > 0) {
+        const drip = Math.min(30, (GOO_DURATION - gooTime) * 30);
+        ctx.globalAlpha = Math.min(1, gooTime * 2);
+        ctx.fillStyle = "#f1cf3a";
+        ctx.strokeStyle = "#b38a1c";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-20, -32);
+        ctx.quadraticCurveTo(0, -41, 22, -32);
+        ctx.lineTo(22, -24);
+        ctx.quadraticCurveTo(20, -21, 17, -23);
+        ctx.lineTo(17, -16 + drip);
+        ctx.quadraticCurveTo(15, -11 + drip, 12, -16 + drip);
+        ctx.lineTo(12, -25);
+        ctx.lineTo(4, -24);
+        ctx.lineTo(3, -18 + drip * .7);
+        ctx.quadraticCurveTo(1, -14 + drip * .7, -2, -18 + drip * .7);
+        ctx.lineTo(-2, -26);
+        ctx.lineTo(-13, -24);
+        ctx.lineTo(-14, -17 + drip * .45);
+        ctx.quadraticCurveTo(-17, -13 + drip * .45, -19, -19 + drip * .45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "#fff3a6";
+        ctx.beginPath();
+        ctx.ellipse(-11, -31, 5, 2, -.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawDroplets() {
+      ctx.fillStyle = "#f4cf2f";
+      ctx.strokeStyle = "#b5861a";
+      ctx.lineWidth = 1;
+      for (const droplet of droplets) {
+        if (droplet.age < 0) continue;
+        const progress = Math.min(1, droplet.age / droplet.duration);
+        const x = droplet.x + (player.x + droplet.targetX - droplet.x) * progress;
+        const y = droplet.y + (player.y + droplet.targetY - droplet.y) * progress - Math.sin(Math.PI * progress) * 20;
+        ctx.beginPath();
+        ctx.ellipse(x, y, droplet.size, droplet.size * 1.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawPus() {
+      ctx.fillStyle = "#f4cf2f";
+      ctx.strokeStyle = "#b5861a";
+      ctx.lineWidth = 1;
+      for (const blob of pus) {
+        if (blob.age < 0) continue;
+        const speed = blob.landed ? 0 : Math.hypot(blob.vx, blob.vy);
+        ctx.save();
+        ctx.translate(blob.x, blob.y);
+        ctx.rotate(blob.landed ? 0 : Math.atan2(blob.vy, blob.vx));
+        ctx.globalAlpha = Math.max(0, Math.min(1, (blob.life - blob.age) * 2));
+        ctx.beginPath();
+        ctx.ellipse(0, 0, blob.landed ? blob.size * 1.6 : blob.size * (1 + speed / 220),
+          blob.landed ? blob.size * .6 : blob.size, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawQTips() {
+      const descent = Math.min(1, squeezeTime / 2.1);
+      const ease = descent * descent * (3 - 2 * descent);
+      const pinch = Math.max(0, Math.min(1, (squeezeTime - 2.1) / 1.1));
+      const tipY = -70 + (player.y + 70) * ease;
+      const gap = 83 - pinch * 57;
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.translate(player.x + side * gap, tipY);
+        ctx.rotate(side * .32);
+        ctx.strokeStyle = "#98bacb";
+        ctx.lineWidth = 13;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(0, -HEIGHT);
+        ctx.lineTo(0, -20);
+        ctx.stroke();
+        ctx.strokeStyle = "#d4ebf4";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(-3, -HEIGHT);
+        ctx.lineTo(-3, -20);
+        ctx.stroke();
+        const cotton = ctx.createLinearGradient(-21, 0, 21, 0);
+        cotton.addColorStop(0, "#c6c3ab");
+        cotton.addColorStop(.5, "#fffced");
+        cotton.addColorStop(1, pinch > .4 ? "#edcc3d" : "#e1dfd0");
+        ctx.fillStyle = cotton;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 21 + pinch * 5, 38 - pinch * 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(146,140,112,.35)";
+        ctx.lineWidth = 1;
+        for (let y = -24; y <= 24; y += 8) {
+          ctx.beginPath();
+          ctx.moveTo(-12, y);
+          ctx.quadraticCurveTo(0, y + 6, 13, y - 1);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawPusExplosion() {
+      const t = explosionTime;
+      ctx.fillStyle = "#f5d331";
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, t * 950, 0, Math.PI * 2);
+      ctx.fill();
+      for (const blob of explosionBlobs) {
+        const x = player.x + blob.vx * t;
+        const y = player.y + blob.vy * t + 150 * t * t;
+        ctx.fillStyle = "#ffe879";
+        ctx.beginPath();
+        ctx.ellipse(x, y, blob.size * (1 + t), blob.size * (1.8 + t), Math.atan2(blob.vy, blob.vx), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (t > .65) {
+        ctx.fillStyle = `rgba(245,211,49,${Math.min(1, (t - .65) / .6)})`;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      }
+    }
+
+    function draw(time) {
+      background();
+      for (const pimple of pimples) drawPimple(pimple, time);
+      if (phase !== "explosion" && !(phase === "over" && squeezedEnding)) drawCharacter(time);
+      drawDroplets();
+      drawPus();
+      ctx.fillStyle = "#3a1219";
+      ctx.fillRect(0, GROUND, WIDTH, HEIGHT - GROUND);
+      ctx.fillStyle = "#8e2b2f";
+      ctx.fillRect(0, GROUND, WIDTH, 6);
+      ctx.strokeStyle = "rgba(55,32,22,.8)";
+      ctx.lineWidth = 1.2;
+      for (let x = -30 - (elapsed * SPEED) % 22; x < WIDTH + 22; x += 22) {
+        ctx.beginPath();
+        ctx.moveTo(x, GROUND + 30);
+        ctx.quadraticCurveTo(x - 2, GROUND + 18, x - 9, GROUND + 12);
+        ctx.stroke();
+      }
+      if (phase === "squeezing") drawQTips();
+      if (phase === "explosion" || (phase === "over" && squeezedEnding)) drawPusExplosion();
+    }
+
+    function frame(time) {
+      const dt = previousTime ? Math.min((time - previousTime) / 1000, .04) : 0;
+      previousTime = time;
+      update(dt);
+      draw(time / 1000);
+      requestAnimationFrame(frame);
+    }
+
+    function showCharacterError(error) {
+      characterLoadFailed = true;
+      console.error("Could not load the character image:", error);
+      message.textContent = "The character image couldn't load. Try reopening the game.";
+      playButton.textContent = "Image unavailable";
+      playButton.disabled = true;
+      announcement.textContent = message.textContent;
+    }
+
+    playButton.disabled = true;
+    const referenceImage = new Image();
+    referenceImage.onload = () => {
+      try {
+        characterSprite = makeCharacterSprite(referenceImage);
+        playButton.disabled = false;
+      } catch (error) {
+        showCharacterError(error);
+      }
+    };
+    referenceImage.onerror = showCharacterError;
+    referenceImage.src = "character-reference.png";
+
+    playButton.addEventListener("click", startGame);
+    soundButton.addEventListener("click", () => {
+      muted = !muted;
+      soundButton.textContent = muted ? "Sound: off" : "Sound: on";
+      soundButton.setAttribute("aria-pressed", String(muted));
+      soundButton.setAttribute("aria-label", muted ? "Unmute music and sound effects" : "Mute music and sound effects");
+      if (masterGain) {
+        masterGain.gain.cancelScheduledValues(audioContext.currentTime);
+        masterGain.gain.setTargetAtTime(muted ? 0 : .4, audioContext.currentTime, .02);
+      }
+      if (muted) stopMusic();
+      else void activateAudio(false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopMusic();
+      else if (audioContext) void activateAudio(false);
+    });
+    window.addEventListener("pagehide", stopMusic);
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.button > 0) return;
+      event.preventDefault();
+      flap();
+    });
+    canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+    // iOS Safari only unlocks Web Audio on touchend/click, not pointerdown.
+    for (const type of ["touchend", "click"]) {
+      document.addEventListener(type, () => {
+        if (audioContext && audioContext.state !== "running") void activateAudio(false);
+      }, { passive: true });
+    }
+    if (matchMedia("(hover: none) and (pointer: coarse)").matches) {
+      document.getElementById("controls-hint").textContent = "Tap to flap";
+    }
+    window.addEventListener("keydown", (event) => {
+      if (event.target === soundButton) return;
+      if ((event.code === "Space" || event.code === "ArrowUp") && !event.repeat) {
+        event.preventDefault();
+        flap();
+      }
+    });
+    const mainElement = document.querySelector("main");
+    const stageElement = document.querySelector(".stage");
+    const sideLayout = matchMedia("(orientation: landscape) and (max-height: 560px)");
+    // Size the square-ish stage so the whole game fits any phone or desktop window without scrolling.
+    function fitLayout() {
+      const body = getComputedStyle(document.body);
+      const padH = parseFloat(body.paddingLeft) + parseFloat(body.paddingRight);
+      const padV = parseFloat(body.paddingTop) + parseFloat(body.paddingBottom);
+      const viewW = document.documentElement.clientWidth;
+      const viewH = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      for (let pass = 0; pass < 2; pass++) {
+        let availW = viewW - padH, availH = viewH - padV;
+        if (sideLayout.matches) {
+          const side = mainElement.querySelector("header").getBoundingClientRect().width;
+          availW -= side + 16;
+        } else {
+          availH -= mainElement.offsetHeight - stageElement.offsetHeight;
+        }
+        const width = Math.max(150, Math.min(420, availW, (availH - 2) * WIDTH / HEIGHT));
+        mainElement.style.setProperty("--stage-w", `${Math.floor(width)}px`);
+      }
+    }
+    fitLayout();
+    window.addEventListener("resize", fitLayout);
+    if (window.visualViewport) visualViewport.addEventListener("resize", fitLayout);
+    sideLayout.addEventListener("change", fitLayout);
+    if (document.fonts) document.fonts.ready.then(fitLayout);
+
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
